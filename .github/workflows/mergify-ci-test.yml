@@ -1,0 +1,51 @@
+name: mergify ci test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  as-is:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup update --no-self-update stable && rustup default stable
+      - name: Run the tests
+        run: |
+          make test-full
+        env:
+          RUST_BACKTRACE: "1"
+          CARGO_TERM_COLOR: "always"
+          CLICOLOR: "1"
+          CARGO_INCREMENTAL: "0"
+          CARGO_PROFILE_DEV_DEBUG: "line-tables-only"
+
+  mergify-ci-test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup update --no-self-update stable && rustup default stable
+      - uses: Mergifyio/setup-cli@v1
+        with:
+          mergify_cli_version: "2026.12.21"
+      - name: Run the tests
+        run: |
+          mergify ci test --framework cargo -- make test-full
+        env:
+          RUST_BACKTRACE: "1"
+          CARGO_TERM_COLOR: "always"
+          CLICOLOR: "1"
+          CARGO_INCREMENTAL: "0"
+          CARGO_PROFILE_DEV_DEBUG: "line-tables-only"
